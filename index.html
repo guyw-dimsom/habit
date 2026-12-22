@@ -215,6 +215,7 @@ function lsSet(o){try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}}
 var timer=null;
 function persist(){
   lsSet(state);
+  syncChanged();
   clearTimeout(timer);
   timer=setTimeout(function(){if(store)store.save(state)},600);
 }
@@ -243,6 +244,86 @@ function initDb(){
     });
   }).catch(function(){});
 }
+
+/* ---------- 구글 시트 연동 ---------- */
+var SYNC_URL="https://script.google.com/macros/s/AKfycbyy6UL5ql2z-vnIs7ZwkKH-BvqbAIBlz-Axchk6KmsSCwy9fzaeCMuE8ngtxgLtfY-C/exec"; // Apps Script 웹 앱 주소(https://script.google.com/macros/s/.../exec). 비우면 연동 기능이 숨겨져요.
+var SK="habit-sync-v1";
+var sync=null,syncMsg="",syncBusy=false,rev=0,syncTimer=null; // sync: {token,name,project,dirty}
+try{sync=JSON.parse(localStorage.getItem(SK))}catch(e){}
+function syncKeep(){try{if(sync)localStorage.setItem(SK,JSON.stringify(sync));else localStorage.removeItem(SK)}catch(e){}}
+function syncSay(m){syncMsg=m;var n=document.getElementById("syncmsg");if(n)n.textContent=m}
+function call(body){
+  // Content-Type을 지정하지 않아야 Apps Script가 요청을 받을 수 있어요
+  return fetch(SYNC_URL,{method:"POST",body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(o){
+    if(!o.ok){var e=new Error(o.message);e.shown=true;throw e}
+    return o;
+  });
+}
+function syncErr(e){syncSay(e.shown?e.message:"인터넷 연결을 확인해 주세요. 기록은 이 기기에 남아 있고, 연결되면 다시 보내요.")}
+function applyProject(p){if(!sync)return;sync.project=p||null;if(p)state.project={start:p.start,end:p.end};syncKeep();lsSet(state)}
+function syncChanged(){
+  if(!SYNC_URL||!sync)return;
+  rev++;sync.dirty=true;syncKeep();
+  clearTimeout(syncTimer);syncTimer=setTimeout(pushSync,1500);
+}
+function pushSync(){
+  if(!sync||!sync.dirty||syncBusy)return;
+  var at=rev,me=sync;syncBusy=true;syncSay("시트에 저장하는 중이에요.");
+  call({action:"save",token:me.token,state:state}).then(function(o){
+    syncBusy=false;
+    if(sync!==me)return;
+    if(at===rev)sync.dirty=false;
+    applyProject(o.project);
+    syncSay("시트에 저장했어요.");
+    if(sync.dirty)pushSync();
+  }).catch(function(e){syncBusy=false;syncErr(e)});
+}
+function pullSync(){
+  if(!SYNC_URL||!sync||syncBusy)return;
+  if(sync.dirty){pushSync();return}
+  var at=rev,me=sync;syncBusy=true;
+  call({action:"load",token:me.token}).then(function(o){
+    syncBusy=false;
+    if(sync!==me)return;
+    if(at!==rev){pushSync();return} // 불러오는 동안 체크했으면 이 기기 기록이 최신
+    if(ui.editing||ui.adding)return;
+    if(o.state)adopt(o.state);
+    applyProject(o.project);
+    syncSay("시트와 연결돼 있어요.");
+    render();
+  }).catch(function(e){syncBusy=false;syncErr(e)});
+}
+function joinSync(name,pin,code,btn){
+  btn.disabled=true;syncSay("참여하는 중이에요.");
+  call({action:"join",name:name,pin:pin,code:code}).then(function(o){
+    sync={token:o.token,name:o.name,project:null,dirty:false};
+    var useSheet=o.state&&(!state.goals.length||confirm("시트에 '"+o.name+"' 님의 기록이 있어요. 시트 기록을 불러올까요?\n취소하면 이 기기의 기록으로 시트를 덮어써요."));
+    if(useSheet)adopt(o.state);
+    applyProject(o.project);
+    syncSay("시트와 연결됐어요.");
+    if(!useSheet)syncChanged();
+    render();toast("챌린지에 참여했어요");
+  }).catch(function(e){btn.disabled=false;syncErr(e)});
+}
+function syncCard(){
+  var msg=el("p",{class:"note",id:"syncmsg",role:"status",style:"margin:10px 0 0",text:syncMsg});
+  if(sync)return el("div",{class:"card"},[
+    el("div",{class:"top"},[el("div",{class:"t",text:sync.name+" 님으로 참여 중"}),
+      el("button",{class:"btn text",text:"연결 끊기",onclick:function(){
+        if(!confirm("이 기기에서 연결을 끊을까요? 이미 시트에 저장된 기록은 남아 있어요."))return;
+        clearTimeout(syncTimer);sync=null;syncMsg="";syncKeep();render()}})]),
+    el("p",{class:"note",style:"margin:4px 0 0",text:"체크하면 진행자의 구글 시트에 자동으로 저장돼요."}),msg]);
+  function field(name,attrs){var i=el("input",attrs);return {i:i,n:el("label",{class:"field"},[el("span",{text:name}),i])}}
+  var a=field("이름",{type:"text",maxlength:"20",autocomplete:"off",placeholder:"예: 별명도 괜찮아요"}),
+      b=field("비밀번호 (숫자 4~8자리)",{type:"text",inputmode:"numeric",maxlength:"8",autocomplete:"off",placeholder:"다른 기기에서 이어 쓸 때 필요해요"}),
+      c=field("참여 코드",{type:"text",autocomplete:"off",placeholder:"진행자가 알려준 코드"});
+  var btn=el("button",{class:"btn",text:"참여하기",onclick:function(){joinSync(a.i.value.trim(),b.i.value.trim(),c.i.value.trim(),btn)}});
+  return el("div",{class:"card"},[a.n,b.n,c.n,
+    el("p",{class:"note",style:"margin:0 0 10px",text:"참여하면 이름, 목표, 체크 기록이 진행자의 구글 시트에 저장돼요. 다른 곳에서 쓰는 비밀번호는 넣지 마세요."}),
+    el("div",{class:"formacts"},[btn]),msg]);
+}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)pullSync()});
+window.addEventListener("online",pullSync);
 
 /* ---------- dom helpers ---------- */
 function el(tag,attrs,kids){
@@ -391,12 +472,13 @@ function viewGoals(){
   // period
   var s=el("input",{type:"date","aria-label":"시작일"}),e=el("input",{type:"date","aria-label":"종료일"});
   s.value=state.project.start;e.value=state.project.end;
+  var common=!!(SYNC_URL&&sync&&sync.project);s.disabled=e.disabled=common;
   function upd(){if(!s.value||!e.value)return;if(s.value>e.value){toast("시작일이 종료일보다 늦어요");return}
     state.project={start:s.value,end:e.value};persist();toast("기간을 바꿨어요")}
   s.addEventListener("change",upd);e.addEventListener("change",upd);
   nodes.push(el("h2",{text:"목표 기간"}));
   nodes.push(el("div",{class:"card"},[el("div",{class:"period field",style:"margin:0"},[s,el("span",{text:"~",style:"color:var(--muted)"}),e]),
-    el("p",{class:"note",style:"margin:8px 0 0",text:"이 기간 안의 일일 목표만 달성률에 들어가요."})]));
+    el("p",{class:"note",style:"margin:8px 0 0",text:common?"챌린지 공통 기간이에요. 이 기간 안의 일일 목표만 달성률에 들어가요.":"이 기간 안의 일일 목표만 달성률에 들어가요."})]));
 
   function section(title,list){
     nodes.push(el("h2",{},[title,el("span",{class:"count",text:list.length+"개"})]));
@@ -422,6 +504,8 @@ function viewGoals(){
   if(ui.adding)nodes.push(goalForm(null,function(v){if(v){v.id=uid();state.goals.push(v);persist();toast("목표를 추가했어요")}ui.adding=false;render()}));
   else nodes.push(el("button",{class:"btn",style:"width:100%;margin-top:8px;padding:14px",text:"목표 추가",onclick:function(){ui.adding=true;ui.editing=null;render()}}));
 
+  if(SYNC_URL){nodes.push(el("h2",{text:"함께하는 챌린지"}));nodes.push(syncCard())}
+
   // backup
   nodes.push(el("h2",{text:"기록 보관"}));
   var out=el("textarea",{readonly:"",rows:"3","aria-label":"백업 코드",style:"width:100%;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:10px;font-size:.75rem;color:var(--muted);display:none"});
@@ -431,7 +515,7 @@ function viewGoals(){
       if(!confirm("지금 기록을 백업 코드의 기록으로 바꿀까요?"))return;
       adopt(o);persist();render();toast("기록을 복원했어요")}catch(e){toast("백업 코드가 올바르지 않아요")}}});
   nodes.push(el("div",{class:"card"},[
-    el("p",{class:"note",style:"margin:0 0 10px",text:synced?"Claude 계정에 저장되고 있어요. 다른 기기에서도 이어서 쓸 수 있어요.":"로그인하지 않은 상태라 기록이 이 기기의 브라우저에만 저장돼요. 브라우저 기록을 지우면 사라지니, 가끔 백업 코드를 메모장에 보관해 두세요."}),
+    el("p",{class:"note",style:"margin:0 0 10px",text:SYNC_URL&&sync?"기록이 이 기기와 챌린지 시트에 함께 저장돼요.":synced?"Claude 계정에 저장되고 있어요. 다른 기기에서도 이어서 쓸 수 있어요.":"로그인하지 않은 상태라 기록이 이 기기의 브라우저에만 저장돼요. 브라우저 기록을 지우면 사라지니, 가끔 백업 코드를 메모장에 보관해 두세요."}),
     el("div",{style:"display:flex;gap:8px;margin-bottom:8px"},[
       el("button",{class:"btn ghost",text:"백업 코드 만들기",onclick:function(){
         out.value=JSON.stringify(state);out.style.display="block";out.select();
@@ -502,6 +586,7 @@ function render(){
 }
 render();
 initDb();
+pullSync();
 })();
 </script>
 </body>
