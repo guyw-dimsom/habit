@@ -12,6 +12,7 @@
   --bg:#E4EBE8; --surface:#FFFFFF; --soft:#F1F5F3; --ink:#1E2B28; --muted:#66756F;
   --line:#D3DDD9; --done:#3E7C5E; --done-soft:#DCEDE3; --miss:#B4584A; --miss-soft:#F4E1DD;
   --bonus:#9A7B2F; --bonus-soft:#F1EAD6; --leaf:#5E9A72; --pot:#C98F6B; --sky:#CFE0E4;
+  --winter:#E3EEF7; --flake-edge:#B4CBE0;
   color-scheme:light;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -22,6 +23,7 @@
     --bg:#16201E; --surface:#202C29; --soft:#28352F; --ink:#E6EEEA; --muted:#97A7A1;
     --line:#33433E; --done:#6DB58C; --done-soft:#24402F; --miss:#E08A7B; --miss-soft:#45292A;
     --bonus:#D6B865; --bonus-soft:#3E3622; --leaf:#77B88B; --pot:#B07B5C; --sky:#2B3E44;
+    --winter:#111C30; --flake-edge:transparent;
     color-scheme:dark;
   }
 }
@@ -29,6 +31,7 @@
   --bg:#16201E; --surface:#202C29; --soft:#28352F; --ink:#E6EEEA; --muted:#97A7A1;
   --line:#33433E; --done:#6DB58C; --done-soft:#24402F; --miss:#E08A7B; --miss-soft:#45292A;
   --bonus:#D6B865; --bonus-soft:#3E3622; --leaf:#77B88B; --pot:#B07B5C; --sky:#2B3E44;
+    --winter:#111C30; --flake-edge:transparent;
   color-scheme:dark;
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -51,12 +54,32 @@ h2 .count{margin-left:auto;font-family:"IBM Plex Sans KR",sans-serif;font-size:.
 .today-pill{display:inline-block;margin-left:6px;font-size:.75rem;font-weight:500;background:var(--miss);color:#fff;border-radius:999px;padding:1px 9px;vertical-align:2px}
 .today-pill.go{background:var(--soft);color:var(--muted);border:0;cursor:pointer}
 
-/* plant scene */
-.scene{margin-top:14px;background:var(--sky);border-radius:28px;overflow:hidden;position:relative}
-.scene svg{display:block;width:100%;height:auto}
-.scene .cap{position:absolute;left:18px;bottom:14px;right:18px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
-.scene .pct{font-family:"Gowun Dodum",sans-serif;font-size:2rem;line-height:1}
-.scene .stage{font-size:.82rem;color:var(--muted);text-align:right}
+/* 성탄 장면 */
+.scene{margin-top:14px;background:var(--surface);border-radius:28px;overflow:hidden}
+.sky{position:relative;height:190px;overflow:hidden;background:linear-gradient(#0F1D3A,#2B4470);pointer-events:none}
+.sky svg{display:block;width:100%;height:100%;overflow:visible}
+.today-scene-snow{position:absolute;top:0;right:0;bottom:0;left:0}
+.scene .cap{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 18px}
+.scene .pct{font-family:"Gowun Dodum",sans-serif;font-size:2rem;line-height:1.1}
+.scene .stage{font-size:.82rem;color:var(--muted)}
+.scene .deco-info{text-align:right}
+
+/* 눈 배경 (오늘 탭에서만 표시) */
+.today-snow{position:fixed;top:0;right:0;bottom:0;left:0;z-index:-1;overflow:hidden;background:var(--winter);pointer-events:none}
+.today-snow[hidden]{display:none}
+.today-flake,.today-scene-flake{position:absolute;top:-12px;border-radius:50%;background:#fff;pointer-events:none;animation:today-fall linear infinite}
+.today-flake{box-shadow:0 0 0 1px var(--flake-edge)}
+.today-scene-flake{opacity:.85;animation-name:today-fall-scene}
+.today-deco,.today-bulb{display:none}
+.today-deco.is-shown,.today-bulb.is-shown{display:inline}
+.today-twinkle{animation:today-twinkle 1.8s ease-in-out infinite}
+.today-twinkle-late{animation-delay:-.9s}
+.today-nose-glow{animation:today-twinkle 1.4s ease-in-out infinite}
+.today-wave{transform-origin:74px 132px;animation:today-wave 1.6s ease-in-out infinite}
+@keyframes today-fall{to{transform:translate3d(var(--dx),110vh,0)}}
+@keyframes today-fall-scene{to{transform:translate3d(var(--dx),210px,0)}}
+@keyframes today-twinkle{50%{opacity:.25}}
+@keyframes today-wave{50%{transform:rotate(-16deg)}}
 
 .banner{margin-top:12px;background:var(--soft);border-radius:18px;padding:14px 16px;font-size:.92rem;color:var(--muted)}
 
@@ -137,11 +160,15 @@ h2 .count{margin-left:auto;font-family:"IBM Plex Sans KR",sans-serif;font-size:.
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:.85rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-.grow{transform-origin:200px 196px;animation:grow .6s ease-out}
-@keyframes grow{from{transform:scale(.92)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.today-flake,.today-scene-flake{top:var(--y)}}
+/* 선언 문장 만들기 */
+.helper{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 14px}
+.helper summary{cursor:pointer;font-size:.85rem;color:var(--muted)}
+.helper .field{margin:8px 0 0}
 </style>
 </head>
 <body>
+<div class="today-snow" id="snow" aria-hidden="true" hidden></div>
 <div class="wrap" id="app"><div class="empty">불러오는 중</div></div>
 <nav class="tabbar" aria-label="화면 이동"><div class="in" id="tabs"></div></nav>
 <div class="toast" id="toast" role="status"></div>
@@ -342,43 +369,153 @@ function el(tag,attrs,kids){
 var toastT;
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("show")},1800)}
 
-/* ---------- plant ---------- */
-var STAGES=["씨앗","새싹","떡잎","어린 나무","꽃 핀 나무"];
-function plantSVG(pct,anim){
-  var st=pct>=90?4:pct>=65?3:pct>=35?2:pct>0?1:0;
-  var p=[];
-  p.push('<svg viewBox="0 0 400 230" role="img" aria-label="'+STAGES[st]+' 단계 화분">');
-  p.push('<circle cx="330" cy="54" r="22" fill="#F6E7A8" opacity=".9"/>');
-  p.push('<rect x="0" y="196" width="400" height="34" fill="var(--soft)"/>');
-  p.push('<g class="'+(anim?"grow":"")+'">');
-  // stem/leaves by stage
-  if(st===0){p.push('<ellipse cx="200" cy="168" rx="7" ry="5" fill="#8A6B4E"/>')}
-  if(st>=1){var h=[0,28,52,82,96][st];
-    p.push('<path d="M200 170 C200 '+(170-h/2)+' 202 '+(170-h*.8)+' 200 '+(170-h)+'" stroke="var(--leaf)" stroke-width="'+(st>=3?6:4)+'" fill="none" stroke-linecap="round"/>');
-    p.push('<path d="M200 '+(170-h*.55)+' C186 '+(170-h*.75)+' 176 '+(170-h*.6)+' 172 '+(170-h*.45)+' C184 '+(170-h*.4)+' 194 '+(170-h*.45)+' 200 '+(170-h*.55)+'Z" fill="var(--leaf)"/>');
-    p.push('<path d="M200 '+(170-h*.75)+' C214 '+(170-h*.95)+' 226 '+(170-h*.8)+' 230 '+(170-h*.65)+' C218 '+(170-h*.6)+' 206 '+(170-h*.65)+' 200 '+(170-h*.75)+'Z" fill="var(--leaf)"/>');
+/* ---------- 성탄 장면 (직접 그린 인라인 SVG) ---------- */
+var STAGE_NAMES=["눈 덮인 빈 트리","반짝 전구","방울","리본 띠","지팡이 사탕과 종","선물 상자","꼭대기 별(완성)"];
+var BULB_COLORS = ['#FFE27A', '#FF8A7A', '#8FD8FF', '#FFFFFF'];
+var BULBS = [
+  [180, 50], [170, 68], [191, 72], [180, 84], [163, 96], [197, 93], [174, 107],
+  [191, 112], [153, 112], [207, 110], [168, 124], [188, 128], [144, 143], [216, 140],
+  [160, 138], [180, 144], [201, 150], [149, 151], [170, 151], [229, 152], [131, 153]
+];
+
+function flakes(count, cls, sizeBase, duration) {
+  var html = '';
+  for (var i = 0; i < count; i++) {
+    var size = sizeBase + (i * 3) % 5;
+    var time = duration + (i * 5) % 7;
+    html += '<span class="' + cls + '" style="left:' + ((i * 37 + 5) % 97) + '%;width:' + size + 'px;height:' + size +
+      'px;--y:' + ((i * 53 + 7) % 96) + '%;--dx:' + (((i * 11) % 9) - 4) * 6 + 'px;animation-duration:' + time +
+      's;animation-delay:-' + ((i * 2.3) % time).toFixed(1) + 's"></span>';
   }
-  if(st>=3){
-    p.push('<circle cx="200" cy="'+(st===4?62:78)+'" r="'+(st===4?42:32)+'" fill="var(--leaf)" opacity=".9"/>');
-    p.push('<circle cx="176" cy="'+(st===4?80:92)+'" r="'+(st===4?26:20)+'" fill="var(--leaf)"/>');
-    p.push('<circle cx="226" cy="'+(st===4?78:90)+'" r="'+(st===4?28:21)+'" fill="var(--leaf)"/>');
-  }
-  if(st===4){[[184,50],[214,44],[230,72],[170,74],[202,82]].forEach(function(c){
-    p.push('<g transform="translate('+c[0]+' '+c[1]+')"><circle r="5" fill="#F3B6B0"/><circle r="2" fill="#F6E7A8"/></g>')})}
-  // pot
-  p.push('<path d="M168 166 H232 L224 204 H176 Z" fill="var(--pot)"/><rect x="162" y="160" width="76" height="12" rx="4" fill="var(--pot)"/>');
-  p.push('</g></svg>');
-  return {svg:p.join(""),stage:STAGES[st]};
+  return html;
+}
+
+function circles(points, r, colors) {
+  return points.map(function (p, i) {
+    return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + r + '" fill="' + colors[i % colors.length] + '"/>';
+  }).join('');
+}
+
+function deco(stage, body) { return '<g class="today-deco" data-stage="' + stage + '">' + body + '</g>'; }
+
+function gift(x, y, w, h, box, ribbon) {
+  return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="2" fill="' + box + '"/>' +
+    '<path d="M' + (x + w / 2) + ' ' + y + 'v' + h + 'M' + x + ' ' + (y + 6) + 'h' + w + '" stroke="' + ribbon +
+    '" stroke-width="3" fill="none"/>' +
+    '<path d="M' + (x + w / 2) + ' ' + y + 'q-9 -9 -8 -1zq9 -9 8 -1z" fill="' + ribbon + '"/>';
+}
+
+function cane(x, y) {
+  var d = 'M' + x + ' ' + (y + 16) + 'V' + (y + 4) + 'a4.5 4.5 0 0 1 9 0';
+  return '<path d="' + d + '" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>' +
+    '<path d="' + d + '" fill="none" stroke="#D63A3A" stroke-width="3.5" stroke-dasharray="3 4"/>';
+}
+
+function bell(x, y) {
+  return '<path d="M' + (x - 6) + ' ' + (y + 9) + 'q2 -2 2 -6a4 4 0 0 1 8 0q0 4 2 6z" fill="#F4C542" stroke="#8A6410"/>' +
+    '<circle cx="' + x + '" cy="' + (y + 11) + '" r="1.8" fill="#8A6410"/>';
+}
+
+function treeSvg() {
+  var bulbs = BULBS.map(function (p, i) {
+    return '<g class="today-bulb"><circle class="today-twinkle' + (i % 2 ? ' today-twinkle-late' : '') +
+      '" cx="' + p[0] + '" cy="' + p[1] + '" r="5.5" fill="' + BULB_COLORS[i % 4] + '" fill-opacity="0.35"/>' +
+      '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.4" fill="' + BULB_COLORS[i % 4] + '"/></g>';
+  }).join('');
+
+  return deco(6, '<circle cx="180" cy="100" r="82" fill="#FFE9A0" fill-opacity="0.1"/>' +
+      '<circle cx="180" cy="100" r="66" fill="#FFE9A0" fill-opacity="0.12"/>') +
+    '<rect x="171" y="154" width="18" height="17" fill="#7A4F2E"/>' +
+    '<g fill="#2F7A4A" stroke="#1D5433" stroke-width="2" stroke-linejoin="round">' +
+    '<path d="M180 88L236 156H124Z"/><path d="M180 56L222 118H138Z"/><path d="M180 32L208 78H152Z"/></g>' +
+    '<g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round">' +
+    '<path d="M129 154q9 -5 17 -1M214 153q9 -4 17 1M142 116q8 -4 15 -1M203 115q8 -3 15 1"/>' +
+    '<path d="M155 76q7 -4 13 -1M192 75q7 -3 13 1M173 41l7 -9l7 9"/></g>' +
+    deco(3, '<g fill="none" stroke-width="4" stroke-linecap="round">' +
+      '<path d="M166 58q14 12 30 8M153 100q28 22 60 4M138 138q40 26 88 2" stroke="#F4C542"/>' +
+      '<path d="M166 58q14 12 30 8M153 100q28 22 60 4M138 138q40 26 88 2" stroke="#D63A3A" stroke-dasharray="4 8"/></g>') +
+    deco(2, circles([[171, 58], [192, 82], [160, 108], [200, 104], [181, 118], [142, 150], [194, 143], [218, 150]],
+      5, ['#D63A3A', '#F4C542'])) +
+    deco(4, cane(154, 122) + cane(198, 118) + cane(176, 62) + bell(186, 94) + bell(163, 144) + bell(212, 122)) +
+    bulbs +
+    deco(5, gift(126, 160, 26, 20, '#D63A3A', '#F4C542') + gift(154, 166, 20, 15, '#3E6FB0', '#fff') +
+      gift(190, 163, 24, 18, '#F4C542', '#D63A3A') + gift(216, 159, 22, 21, '#7B4FA0', '#B5D16A')) +
+    deco(6, '<circle class="today-twinkle" cx="180" cy="30" r="17" fill="#FFE27A" fill-opacity="0.4"/>' +
+      '<path d="M180 16l4 9.5l10 .8l-7.6 6.6l2.4 9.9l-8.8 -5.4l-8.8 5.4l2.4 -9.9l-7.6 -6.6l10 -.8z" ' +
+      'fill="#FFD84A" stroke="#B8860B" stroke-width="1.5" stroke-linejoin="round"/>');
+}
+
+function santaSvg() {
+  return '<g>' +
+    '<path d="M48 168v10M70 168v10" stroke="#2B2B2B" stroke-width="12" stroke-linecap="round"/>' +
+    '<path d="M37 172q-4 -52 22 -52t22 52z" fill="#C93434"/>' +
+    '<path d="M39 150h40" stroke="#2B2B2B" stroke-width="7"/>' +
+    '<rect x="53" y="146" width="11" height="9" fill="none" stroke="#F4C542" stroke-width="2.5"/>' +
+    '<path d="M42 132q-12 12 -8 24" fill="none" stroke="#C93434" stroke-width="10" stroke-linecap="round"/>' +
+    '<circle cx="34" cy="158" r="5.5" fill="#2F6B45"/>' +
+    '<g class="today-wave"><path d="M74 132q16 -4 18 -22" fill="none" stroke="#C93434" stroke-width="10" stroke-linecap="round"/>' +
+    '<circle cx="92" cy="106" r="6.5" fill="#2F6B45"/></g>' +
+    '<circle cx="59" cy="108" r="15" fill="#F6CBA8"/>' +
+    '<path d="M44 110q0 26 15 26t15 -26q-7 8 -15 4q-8 4 -15 -4z" fill="#fff"/>' +
+    '<circle cx="53" cy="105" r="1.8" fill="#2B2B2B"/><circle cx="65" cy="105" r="1.8" fill="#2B2B2B"/>' +
+    '<circle cx="59" cy="111" r="3" fill="#E89C84"/>' +
+    '<path d="M44 98q4 -26 30 -18q8 4 9 16q-10 -8 -9 2z" fill="#C93434"/>' +
+    '<rect x="42" y="94" width="34" height="8" rx="4" fill="#fff"/><circle cx="83" cy="97" r="5" fill="#fff"/>' +
+    '</g>';
+}
+
+function rudolphSvg() {
+  return '<g>' +
+    '<g stroke="#8A5A34" stroke-width="7" stroke-linecap="round"><path d="M290 156v22M302 158v20M322 158v20M332 154v22"/></g>' +
+    '<ellipse cx="311" cy="148" rx="28" ry="18" fill="#A8713F"/><circle cx="338" cy="141" r="5" fill="#F3E3CC"/>' +
+    '<path d="M283 110q-14 -10 -10 -28M276 96l-11 -5M275 88l8 -7M298 108q12 -12 8 -28M307 94l11 -6M308 87l-7 -8" ' +
+    'fill="none" stroke="#D9B27C" stroke-width="4" stroke-linecap="round"/>' +
+    '<path d="M280 122l12 28h18l-10 -34z" fill="#A8713F"/>' +
+    '<ellipse cx="274" cy="112" rx="9" ry="4.5" transform="rotate(25 274 112)" fill="#8A5A34"/>' +
+    '<ellipse cx="306" cy="110" rx="9" ry="4.5" transform="rotate(-25 306 110)" fill="#8A5A34"/>' +
+    '<ellipse cx="290" cy="122" rx="15" ry="17" fill="#B57D49"/>' +
+    '<ellipse cx="282" cy="132" rx="12" ry="9" fill="#E7CBA3"/>' +
+    '<circle cx="285" cy="118" r="2.3" fill="#2B2B2B"/><circle cx="297" cy="118" r="2.3" fill="#2B2B2B"/>' +
+    '<circle class="today-nose-glow" cx="272" cy="130" r="11" fill="#FF5A4A" fill-opacity="0.45"/>' +
+    '<circle cx="272" cy="130" r="5.5" fill="#E5322D"/><circle cx="270" cy="128" r="1.6" fill="#fff"/>' +
+    '<path d="M293 143q9 5 17 -1" fill="none" stroke="#C93434" stroke-width="5" stroke-linecap="round"/>' +
+    '</g>';
+}
+
+// 트리는 본인 기간 전체의 예정 횟수 대비 완료 횟수로 꾸며요 (별은 모두 지켰을 때만)
+function treeStats(){
+  var tot=0,done=0,s=state.project.start;
+  for(var i=0;i<3660&&s<=state.project.end;i++,s=addDays(s,1)){var r=dayResult(s);tot+=r.total;done+=r.done}
+  var f=tot?done/tot:0;
+  var stage=!done?0:done>=tot?6:f>=.75?5:f>=.55?4:f>=.4?3:f>=.2?2:1;
+  return {tot:tot,done:done,stage:stage,bulbs:done?Math.max(1,Math.floor(done*21/tot)):0};
+}
+function sceneNode(pct){
+  var t=treeStats();
+  var sky=el("div",{class:"sky",html:
+    '<svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMax meet" role="img" focusable="false">'+
+    circles([[20,24],[64,46],[112,18],[250,22],[300,50],[342,20],[120,62],[240,66]],1.5,["#FFF3B8"])+
+    '<path d="M-200 170Q-20 154 90 167T270 164T560 166V200H-200Z" fill="#F4F8FC"/>'+
+    treeSvg()+santaSvg()+rudolphSvg()+'</svg>'+
+    '<div class="today-scene-snow" aria-hidden="true">'+flakes(15,"today-scene-flake",3,5)+'</div>'});
+  Array.prototype.forEach.call(sky.querySelectorAll(".today-deco"),function(g){
+    if(+g.getAttribute("data-stage")<=t.stage)g.classList.add("is-shown")});
+  Array.prototype.forEach.call(sky.querySelectorAll(".today-bulb"),function(g,i){
+    if(i<t.bulbs)g.classList.add("is-shown")});
+  sky.querySelector("svg").setAttribute("aria-label","산타와 루돌프가 있는 크리스마스 트리. 장식 "+t.done+"/"+t.tot+"회, "+STAGE_NAMES[t.stage]);
+  return el("div",{class:"scene"},[sky,el("div",{class:"cap"},[
+    el("div",{},[el("div",{class:"pct",text:pct+"%"}),el("div",{class:"stage",text:"기간 달성률"})]),
+    el("div",{class:"deco-info"},[el("div",{text:"트리 장식 "+t.done+"/"+t.tot+"회"}),el("div",{class:"stage",text:STAGE_NAMES[t.stage]})])
+  ])]);
 }
 
 /* ---------- views ---------- */
 var app=document.getElementById("app");
-var lastStage=null;
+var snow=document.getElementById("snow");
+snow.innerHTML=flakes(30,"today-flake",6,11); // #app 밖에 한 번만 만들어 다시 그려도 끊기지 않게
 
 function viewToday(){
   var d=ui.date,inP=inProject(d),future=d>T,ps=projectStats();
-  var pl=plantSVG(ps.pct,lastStage!==null&&lastStage!==plantSVG(ps.pct).stage);
-  lastStage=pl.stage;
   var dateText=el("div",{class:"d"},[label(d)]);
   if(d===T)dateText.appendChild(el("span",{class:"today-pill",text:"오늘"}));
   else dateText.appendChild(el("button",{class:"today-pill go",text:"오늘로",onclick:function(){ui.date=T;render()}}));
@@ -388,8 +525,7 @@ function viewToday(){
       dateText,
       el("button",{"aria-label":"다음날","html":"&#8250;",onclick:function(){ui.date=addDays(d,1);render()}})
     ]),
-    (function(){var s=el("div",{class:"scene",html:pl.svg});
-      s.appendChild(el("div",{class:"cap"},[el("div",{class:"pct",text:ps.pct+"%"}),el("div",{class:"stage"},["기간 달성률",el("br"),pl.stage])]));return s})()
+    sceneNode(ps.pct)
   ];
   var list=scheduled(d),bonus=state.goals.filter(function(g){return g.type==="bonus"});
   if(!inP)nodes.push(el("div",{class:"banner",text:"목표 기간("+state.project.start+" ~ "+state.project.end+") 밖의 날짜예요. 체크는 할 수 있지만 달성률에는 들어가지 않아요."}));
@@ -431,11 +567,31 @@ function goalRow(g,d,locked){
 function goalForm(g,onDone){
   var draft=g?{title:g.title,type:g.type,days:g.days.slice()}:{title:"",type:"daily",days:[1,2,3,4,5]};
   var box=el("div",{class:"card"});
+  var parts={when:"",amount:"",place:"",what:""},helpOpen=false; // 문장 만들기 칸은 저장하지 않아요
+  function helper(){
+    var d=el("details",{class:"helper",open:helpOpen?"":null},[el("summary",{text:"선언 문장 만들기"})]);
+    d.addEventListener("toggle",function(){helpOpen=d.open});
+    [["when","언제","예: 퇴근 후"],["amount","얼마나","예: 10분"],["place","어디서","예: 거실"],["what","무엇을","예: 스트레칭"]].forEach(function(h){
+      var i=el("input",{type:"text",maxlength:"40",placeholder:h[2]});
+      i.value=parts[h[0]];i.addEventListener("input",function(){parts[h[0]]=i.value});
+      d.appendChild(el("label",{class:"field"},[el("span",{text:h[1]}),i]));
+    });
+    d.appendChild(el("div",{class:"formacts",style:"margin-top:10px"},[el("button",{class:"btn ghost",text:"문장 넣기",onclick:function(){
+      var what=parts.what.trim(),place=parts.place.trim();
+      if(!what){toast("'무엇을' 칸을 적어 주세요");return}
+      if(place)place=place.replace(/^(.+?)(에서|에)?$/,"$1에서");
+      var s=[parts.when.trim(),place,what,parts.amount.trim()].filter(Boolean).join(" ");
+      if(s.length>40){toast("문장이 "+s.length+"자예요. 40자 안으로 줄여 주세요");return}
+      draft.title=s;draw();
+    }})]));
+    return d;
+  }
   function draw(){
     box.innerHTML="";
     var input=el("input",{type:"text",maxlength:"40",placeholder:"예: 책 10쪽 읽기"});
     input.value=draft.title;input.addEventListener("input",function(){draft.title=input.value});
     box.appendChild(el("label",{class:"field"},[el("span",{text:"목표"}),input]));
+    if(draft.type==="daily")box.appendChild(helper());
     box.appendChild(el("div",{class:"field"},[el("span",{text:"종류"}),
       el("div",{class:"seg"},[
         el("button",{class:draft.type==="daily"?"on":"",text:"일일 목표",onclick:function(){draft.type="daily";draw()}}),
@@ -480,8 +636,9 @@ function viewGoals(){
   nodes.push(el("div",{class:"card"},[el("div",{class:"period field",style:"margin:0"},[s,el("span",{text:"~",style:"color:var(--muted)"}),e]),
     el("p",{class:"note",style:"margin:8px 0 0",text:common?"챌린지 공통 기간이에요. 이 기간 안의 일일 목표만 달성률에 들어가요.":"이 기간 안의 일일 목표만 달성률에 들어가요."})]));
 
-  function section(title,list){
+  function section(title,list,info){
     nodes.push(el("h2",{},[title,el("span",{class:"count",text:list.length+"개"})]));
+    if(info)nodes.push(el("p",{class:"note",style:"margin:0 4px 10px",text:info}));
     list.forEach(function(g){
       if(ui.editing===g.id){nodes.push(goalForm(g,function(v){if(v){g.title=v.title;g.type=v.type;g.days=v.days;persist();toast("목표를 바꿨어요")}ui.editing=null;render()}));return}
       nodes.push(el("div",{class:"card"},[
@@ -498,7 +655,7 @@ function viewGoals(){
       ]));
     });
   }
-  section("일일 목표",daily);
+  section("일일 목표",daily,"일일 목표가 나의 루틴 선언이에요. '바꾸기'로 고치면 지난 체크 기록이 남아요.");
   if(bonus.length)section("보너스 목표",bonus);
 
   if(ui.adding)nodes.push(goalForm(null,function(v){if(v){v.id=uid();state.goals.push(v);persist();toast("목표를 추가했어요")}ui.adding=false;render()}));
@@ -580,6 +737,7 @@ function renderTabs(){
 function render(){
   T=todayStr();
   app.innerHTML="";
+  snow.hidden=ui.tab!=="today";
   var nodes=ui.tab==="today"?viewToday():ui.tab==="stats"?viewStats():viewGoals();
   nodes.forEach(function(n){app.appendChild(n)});
   renderTabs();
